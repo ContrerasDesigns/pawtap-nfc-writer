@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f14" />
+  <title>PawTap NFC Programmer</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: #131a22;
+      --panel-2: #19222d;
+      --border: #263242;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #16a34a;
+      --green-glow: rgba(22, 163, 74, 0.25);
+      --blue: #2563eb;
+      --red: #dc2626;
+      --amber: #d97706;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    @media (min-width: 740px) {
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        align-items: start;
+      }
+    }
+
+    .header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: 0.2px;
+    }
+
+    .header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .nfc-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+    }
+    .nfc-pill.ok {
+      border-color: var(--green);
+      color: #86efac;
+      background: rgba(22, 163, 74, 0.14);
+    }
+    .nfc-pill.bad {
+      border-color: var(--red);
+      color: #fca5a5;
+      background: rgba(220, 38, 38, 0.14);
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0d131a;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid var(--blue);
+      border-color: var(--blue);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .hint-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
+
+    .toggle-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .toggle-label input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      accent-color: var(--green);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 14px 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.985); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-outline {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .status-banner {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: none;
+    }
+    .status-banner.show { display: block; }
+    .status-banner.ok {
+      background: rgba(22, 163, 74, 0.18);
+      border: 1px solid var(--green);
+      color: #bbf7d0;
+    }
+    .status-banner.err {
+      background: rgba(220, 38, 38, 0.18);
+      border: 1px solid var(--red);
+      color: #fecaca;
+    }
+    .status-banner.info {
+      background: rgba(37, 99, 235, 0.18);
+      border: 1px solid var(--blue);
+      color: #bfdbfe;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .stat {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat .val {
+      font-size: 1.45rem;
+      font-weight: 800;
+    }
+
+    .stat .lbl {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .tool-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .tool-card h3 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .tool-card p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>PawTap NFC Programmer</h1>
+        <p>Pixel Web NFC Bench Tools &bull; Linked to PawTap_Programmer</p>
+      </div>
+      <div id="nfcBadge" class="nfc-pill">Checking Web NFC...</div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Setup Card -->
+      <div class="card">
+        <h2>1. Station Setup</h2>
+
+        <div class="field">
+          <label for="pinInput">Operator PIN (saved locally on this phone)</label>
+          <input id="pinInput" type="password" inputmode="text" placeholder="Enter your Apps Script OPERATOR_PIN" autocomplete="off" />
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="devicePreset">Phone Preset</label>
+            <select id="devicePreset">
+              <option value="Pixel 10 Pro Fold">Pixel 10 Pro Fold</option>
+              <option value="Pixel 11 Pro">Pixel 11 Pro</option>
+              <option value="custom">Custom Name...</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="deviceName">Logged Device Label</label>
+            <input id="deviceName" type="text" value="Pixel 10 Pro Fold" />
+          </div>
+        </div>
+
+        <div id="antennaHint" class="hint-box">
+          <strong>Tap Spot:</strong> On Pixel 10 Pro Fold, hold the NFC chip flat against the back around/below the camera bar.
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="cooldownSelect">Red-Light Pause Between Taps</label>
+            <select id="cooldownSelect">
+              <option value="1500">1.5 seconds (Fast)</option>
+              <option value="2000" selected>2.0 seconds (Recommended)</option>
+              <option value="3000">3.0 seconds (Extra Safe)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="batchSizeSelect">New-Tag Batch Size</label>
+            <select id="batchSizeSelect">
+              <option value="10">10 tags</option>
+              <option value="25" selected>25 tags</option>
+              <option value="50">50 tags</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <label class="toggle-label">
+            <input id="soundToggle" type="checkbox" checked />
+            Sound Tones
+          </label>
+          <label class="toggle-label">
+            <input id="vibrateToggle" type="checkbox" checked />
+            Vibration
+          </label>
+        </div>
+
+        <details>
+          <summary style="cursor:pointer; color:var(--muted); font-size:0.85rem;">Advanced: Google Apps Script Endpoint URL</summary>
+          <div class="field" style="margin-top:10px;">
+            <label for="scriptUrlInput">Web App /exec URL</label>
+            <input id="scriptUrlInput" type="url" />
+          </div>
+        </details>
+
+        <button id="testBtn" class="btn btn-primary">Save Settings &amp; Test Connection</button>
+        <div id="connBanner" class="status-banner"></div>
+      </div>
+
+      <!-- Launch Tools Card -->
+      <div class="card">
+        <h2>2. Select Tool</h2>
+
+        <div class="tool-card">
+          <h3>Tool A: Program Blank Tags (3-Tap)</h3>
+          <p>
+            <strong>Tap 1:</strong> Confirm tag is empty.<br />
+            <strong>Tap 2:</strong> Write next Pending URL.<br />
+            <strong>Tap 3:</strong> Verify URL, lock Read-Only, &amp; mark Complete.
+          </p>
+          <a id="launchWriteBtn" href="write-new.html" class="btn btn-green">Open Blank Tag Writer</a>
+        </div>
+
+        <div class="tool-card">
+          <h3>Tool B: Audit &amp; Lock Existing Tags (~450 Batch)</h3>
+          <p>
+            Reads pre-written PawTap URLs, checks for duplicates or bad links against Google Sheets, logs chip UIDs, and locks valid tags Read-Only.
+          </p>
+          <a id="launchAuditBtn" href="audit-lock.html" class="btn btn-amber">Open Audit &amp; Lock Tool</a>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <div id="statPending" class="val">--</div>
+            <div class="lbl">Pending</div>
+          </div>
+          <div class="stat">
+            <div id="statComplete" class="val">--</div>
+            <div class="lbl">Complete</div>
+          </div>
+          <div class="stat">
+            <div id="statLocked" class="val">--</div>
+            <div class="lbl">Locked</div>
+          </div>
+          <div class="stat">
+            <div id="statReserved" class="val">--</div>
+            <div class="lbl">Reserved</div>
+          </div>
+        </div>
+
+        <button id="releaseBtn" class="btn btn-outline">Release Unused Reserved Rows for This Phone</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CONFIG_KEY = 'pawtap_nfc_config_v1';
+    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwIPIOXp2AioNbEr1a1xlbRWv01ZBAYSv3XX4wc9CfyOl5IPRlx8oKmIG2eiW6XexRBLA/exec';
+
+    const pinInput = document.getElementById('pinInput');
+    const devicePreset = document.getElementById('devicePreset');
+    const deviceName = document.getElementById('deviceName');
+    const antennaHint = document.getElementById('antennaHint');
+    const cooldownSelect = document.getElementById('cooldownSelect');
+    const batchSizeSelect = document.getElementById('batchSizeSelect');
+    const soundToggle = document.getElementById('soundToggle');
+    const vibrateToggle = document.getElementById('vibrateToggle');
+    const scriptUrlInput = document.getElementById('scriptUrlInput');
+    const testBtn = document.getElementById('testBtn');
+    const releaseBtn = document.getElementById('releaseBtn');
+    const connBanner = document.getElementById('connBanner');
+    const nfcBadge = document.getElementById('nfcBadge');
+
+    function checkWebNfc() {
+      if ('NDEFReader' in window) {
+        nfcBadge.textContent = 'Web NFC Supported';
+        nfcBadge.className = 'nfc-pill ok';
+      } else {
+        nfcBadge.textContent = 'No Web NFC (Use Chrome on Pixel)';
+        nfcBadge.className = 'nfc-pill bad';
+      }
+    }
+
+    function updateAntennaHint() {
+      const name = deviceName.value.toLowerCase();
+      if (name.includes('11')) {
+        antennaHint.innerHTML = '<strong>Tap Spot:</strong> On Pixel 11 Pro, tap the NFC chip against the <strong>very top edge above the camera bar</strong>.';
+      } else if (name.includes('10') || name.includes('fold')) {
+        antennaHint.innerHTML = '<strong>Tap Spot:</strong> On Pixel 10 Pro Fold, hold the NFC chip flat against the <strong>back around/below the camera bar</strong>.';
+      } else {
+        antennaHint.innerHTML = '<strong>Tap Spot:</strong> Hold the NFC chip steady against your phone\'s NFC antenna sweet spot until the screen turns RED.';
+      }
+    }
+
+    function loadConfig() {
+      let saved = {};
+      try {
+        saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || '{}');
+      } catch (_) {}
+
+      scriptUrlInput.value = saved.scriptUrl || DEFAULT_SCRIPT_URL;
+      pinInput.value = saved.pin || '';
+      deviceName.value = saved.deviceName || 'Pixel 10 Pro Fold';
+      cooldownSelect.value = String(saved.cooldownMs || 2000);
+      batchSizeSelect.value = String(saved.batchSize || 25);
+      soundToggle.checked = saved.soundEnabled !== false;
+      vibrateToggle.checked = saved.vibrateEnabled !== false;
+
+      if (deviceName.value === 'Pixel 10 Pro Fold' || deviceName.value === 'Pixel 11 Pro') {
+        devicePreset.value = deviceName.value;
+      } else {
+        devicePreset.value = 'custom';
+      }
+      updateAntennaHint();
+    }
+
+    function saveConfig() {
+      const cfg = {
+        scriptUrl: (scriptUrlInput.value || DEFAULT_SCRIPT_URL).trim(),
+        pin: pinInput.value.trim(),
+        deviceName: (deviceName.value || 'Pixel').trim(),
+        cooldownMs: parseInt(cooldownSelect.value, 10) || 2000,
+        batchSize: parseInt(batchSizeSelect.value, 10) || 25,
+        soundEnabled: soundToggle.checked,
+        vibrateEnabled: vibrateToggle.checked
+      };
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+      return cfg;
+    }
+
+    function showBanner(type, text) {
+      connBanner.className = 'status-banner show ' + type;
+      connBanner.textContent = text;
+    }
+
+    async function callApi(cfg, payload) {
+      const res = await fetch(cfg.scriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ pin: cfg.pin }, payload)),
+        redirect: 'follow'
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Unknown API error');
+      return data;
+    }
+
+    async function testConnection() {
+      const cfg = saveConfig();
+      if (!cfg.pin) {
+        showBanner('err', 'Please enter your Operator PIN first.');
+        return;
+      }
+      testBtn.disabled = true;
+      showBanner('info', 'Connecting to PawTap_Programmer...');
+      try {
+        const data = await callApi(cfg, { action: 'ping' });
+        const s = data.stats || {};
+        document.getElementById('statPending').textContent = (s.pendingCount ?? '--').toLocaleString();
+        document.getElementById('statComplete').textContent = (s.completeCount ?? '--').toLocaleString();
+        document.getElementById('statLocked').textContent = (s.lockedCount ?? '--').toLocaleString();
+        document.getElementById('statReserved').textContent = (s.reservedCount ?? '--').toLocaleString();
+        showBanner('ok', 'Connected! Settings saved for ' + cfg.deviceName + ' (' + (s.totalRows || 0).toLocaleString() + ' total rows).');
+      } catch (err) {
+        showBanner('err', 'Connection failed: ' + err.message);
+      } finally {
+        testBtn.disabled = false;
+      }
+    }
+
+    async function releaseMyReserved() {
+      const cfg = saveConfig();
+      if (!cfg.pin) {
+        showBanner('err', 'Enter your Operator PIN first.');
+        return;
+      }
+      releaseBtn.disabled = true;
+      showBanner('info', 'Releasing unused Reserved rows for ' + cfg.deviceName + '...');
+      try {
+        const data = await callApi(cfg, {
+          action: 'releaseBatch',
+          releaseAllForDevice: true,
+          device: cfg.deviceName
+        });
+        localStorage.removeItem('pawtap_write_batch_v1');
+        showBanner('ok', 'Released ' + data.released + ' reserved row(s) back to Pending.');
+        await testConnection();
+      } catch (err) {
+        showBanner('err', 'Release failed: ' + err.message);
+      } finally {
+        releaseBtn.disabled = false;
+      }
+    }
+
+    devicePreset.addEventListener('change', () => {
+      if (devicePreset.value !== 'custom') {
+        deviceName.value = devicePreset.value;
+      }
+      updateAntennaHint();
+      saveConfig();
+    });
+
+    deviceName.addEventListener('input', () => {
+      updateAntennaHint();
+      saveConfig();
+    });
+
+    [cooldownSelect, batchSizeSelect, soundToggle, vibrateToggle, scriptUrlInput, pinInput].forEach((el) => {
+      el.addEventListener('change', saveConfig);
+    });
+
+    document.getElementById('launchWriteBtn').addEventListener('click', (e) => {
+      const cfg = saveConfig();
+      if (!cfg.pin) {
+        e.preventDefault();
+        showBanner('err', 'Please enter and save your Operator PIN before launching.');
+      }
+    });
+
+    document.getElementById('launchAuditBtn').addEventListener('click', (e) => {
+      const cfg = saveConfig();
+      if (!cfg.pin) {
+        e.preventDefault();
+        showBanner('err', 'Please enter and save your Operator PIN before launching.');
+      }
+    });
+
+    testBtn.addEventListener('click', testConnection);
+    releaseBtn.addEventListener('click', releaseMyReserved);
+
+    checkWebNfc();
+    loadConfig();
+    if (pinInput.value.trim()) {
+      testConnection();
+    }
+  </script>
+</body>
+</html>
