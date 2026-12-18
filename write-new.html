@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f14" />
+  <title>PawTap Blank Tag Writer</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: #131a22;
+      --panel-2: #19222d;
+      --border: #263242;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green-bg: #0c5328;
+      --green-border: #22c55e;
+      --green-light: #4ade80;
+      --red-bg: #6b1111;
+      --red-border: #ef4444;
+      --red-light: #f87171;
+      --amber-bg: #6e3b07;
+      --amber-border: #f59e0b;
+      --amber-light: #fbbf24;
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 12px;
+    }
+
+    .app-shell {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      gap: 12px;
+    }
+
+    .top-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .back-link {
+      color: #93c5fd;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .title-group span {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .test-mode-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .test-mode-wrap.active {
+      background: rgba(217, 119, 6, 0.22);
+      border-color: var(--amber-border);
+      color: #fde68a;
+    }
+
+    .test-mode-wrap input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--amber-border);
+    }
+
+    .main-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    @media (min-width: 760px) {
+      .main-grid {
+        grid-template-columns: 1.25fr 0.75fr;
+        align-items: start;
+      }
+    }
+
+    /* TRAFFIC LIGHT SIGNAL STAGE */
+    .signal-panel {
+      border-radius: var(--radius);
+      border: 3px solid var(--border);
+      background: var(--panel);
+      padding: 20px 18px;
+      display: grid;
+      gap: 16px;
+      text-align: center;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .signal-panel.state-green {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      box-shadow: 0 0 32px rgba(34, 197, 94, 0.22);
+    }
+
+    .signal-panel.state-red {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      box-shadow: 0 0 32px rgba(239, 68, 68, 0.25);
+    }
+
+    .signal-panel.state-amber {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      box-shadow: 0 0 32px rgba(245, 158, 11, 0.25);
+    }
+
+    .signal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .traffic-lamp-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .lamp {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #475569;
+    }
+
+    .state-green .lamp {
+      background: var(--green-light);
+      box-shadow: 0 0 14px var(--green-light);
+    }
+
+    .state-red .lamp {
+      background: var(--red-light);
+      box-shadow: 0 0 14px var(--red-light);
+    }
+
+    .state-amber .lamp {
+      background: var(--amber-light);
+      box-shadow: 0 0 14px var(--amber-light);
+    }
+
+    .part-card {
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .part-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: rgba(255, 255, 255, 0.75);
+    }
+
+    .part-number {
+      font-size: 2.35rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      margin: 4px 0;
+      line-height: 1.1;
+    }
+
+    .part-url {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.82);
+      word-break: break-all;
+    }
+
+    .instruction-headline {
+      font-size: 1.75rem;
+      font-weight: 900;
+      margin: 0;
+      line-height: 1.15;
+    }
+
+    .instruction-sub {
+      font-size: 1rem;
+      margin: 0;
+      color: rgba(255, 255, 255, 0.92);
+      line-height: 1.4;
+      min-height: 2.8em;
+    }
+
+    .steps-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .step-pill {
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 10px 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    .step-pill.active {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: #fff;
+      color: #fff;
+    }
+
+    .step-pill.done {
+      background: rgba(34, 197, 94, 0.28);
+      border-color: var(--green-light);
+      color: #dcfce7;
+    }
+
+    .progress-track {
+      height: 8px;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 999px;
+      overflow: hidden;
+      display: none;
+    }
+    .progress-track.show { display: block; }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #fff;
+      transition: width 0.08s linear;
+    }
+
+    .action-stack {
+      display: grid;
+      gap: 10px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 15px 16px;
+      border-radius: 12px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-white { background: #ffffff; color: #0f172a; }
+    .btn-green { background: #16a34a; color: #ffffff; }
+    .btn-amber { background: #d97706; color: #ffffff; }
+    .btn-red { background: #dc2626; color: #ffffff; }
+    .btn-dark {
+      background: rgba(0, 0, 0, 0.38);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    /* RIGHT SIDEBAR */
+    .side-col {
+      display: grid;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .mini-stat {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .mini-stat .v { font-size: 1.25rem; font-weight: 800; }
+    .mini-stat .l { font-size: 0.72rem; color: var(--muted); }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-sm {
+      padding: 10px 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn-sm:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .log-list {
+      max-height: 240px;
+      overflow-y: auto;
+      display: grid;
+      gap: 6px;
+    }
+
+    .log-item {
+      background: var(--panel-2);
+      border-left: 3px solid var(--green-border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+    }
+    .log-item.err { border-left-color: var(--red-border); }
+    .log-item.warn { border-left-color: var(--amber-border); }
+    .log-item .t { color: var(--muted); font-size: 0.74rem; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="top-bar">
+      <div class="top-left">
+        <a class="back-link" href="index.html">&larr; Menu</a>
+        <div class="title-group">
+          <h1>Blank Tag Writer</h1>
+          <span id="deviceSubtitle">Loading station...</span>
+        </div>
+      </div>
+
+      <label id="testModeWrap" class="test-mode-wrap">
+        <input id="testModeToggle" type="checkbox" />
+        Test Mode (Skip Lock)
+      </label>
+    </div>
+
+    <div class="main-grid">
+      <!-- LEFT: TRAFFIC LIGHT STAGE -->
+      <div id="signalPanel" class="signal-panel">
+        <div class="signal-top">
+          <div class="traffic-lamp-wrap">
+            <span class="lamp"></span>
+            <span id="lampLabel">STANDBY</span>
+          </div>
+          <div id="uidBadge" style="font-size:0.78rem; color:rgba(255,255,255,0.8); font-family:monospace;">UID: --</div>
+        </div>
+
+        <div class="part-card">
+          <div class="part-label">Next Part Number</div>
+          <div id="partNumber" class="part-number">---</div>
+          <div id="partUrl" class="part-url">Press Start Session to pull next available tag</div>
+        </div>
+
+        <div class="steps-bar">
+          <div id="pill1" class="step-pill">1. Check Empty</div>
+          <div id="pill2" class="step-pill">2. Write URL</div>
+          <div id="pill3" class="step-pill">3. Verify + Lock</div>
+        </div>
+
+        <div>
+          <h2 id="headline" class="instruction-headline">Ready to Begin</h2>
+          <p id="subtext" class="instruction-sub">Tap Start Session below to reserve your next batch and turn on NFC.</p>
+        </div>
+
+        <div id="progressTrack" class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+
+        <div id="actionStack" class="action-stack">
+          <button id="startBtn" class="btn btn-green">Start Session</button>
+        </div>
+      </div>
+
+      <!-- RIGHT: CONTROLS & LOG -->
+      <div class="side-col">
+        <div class="card">
+          <h2>Session Progress</h2>
+          <div class="mini-stats">
+            <div class="mini-stat">
+              <div id="countDone" class="v">0</div>
+              <div class="l">Done</div>
+            </div>
+            <div class="mini-stat">
+              <div id="countLeft" class="v">0</div>
+              <div class="l">In Batch</div>
+            </div>
+            <div class="mini-stat">
+              <div id="countErr" class="v">0</div>
+              <div class="l">Errors</div>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button id="restartChipBtn" class="btn-sm" disabled>Bad Chip? Restart Tag</button>
+            <button id="stopReleaseBtn" class="btn-sm" disabled>Stop &amp; Release Unused</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Recent Activity</h2>
+          <div id="logList" class="log-list">
+            <div class="log-item warn">Waiting to start session.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CONFIG_KEY = 'pawtap_nfc_config_v1';
+    const BATCH_KEY = 'pawtap_write_batch_v1';
+
+    let cfg = null;
+    let batch = [];
+    let currentItem = null;
+    let currentChipUid = '';
+    let state = 'IDLE'; // IDLE, STEP1_GREEN, COOLDOWN, STEP2_GREEN, STEP3_GREEN, LOCKING, SYNCING, ERROR
+    let sessionDone = 0;
+    let sessionErr = 0;
+
+    let scanController = null;
+    let opController = null;
+    let wakeLock = null;
+    let audioCtx = null;
+
+    const signalPanel = document.getElementById('signalPanel');
+    const lampLabel = document.getElementById('lampLabel');
+    const uidBadge = document.getElementById('uidBadge');
+    const partNumberEl = document.getElementById('partNumber');
+    const partUrlEl = document.getElementById('partUrl');
+    const headlineEl = document.getElementById('headline');
+    const subtextEl = document.getElementById('subtext');
+    const actionStack = document.getElementById('actionStack');
+    const progressTrack = document.getElementById('progressTrack');
+    const progressFill = document.getElementById('progressFill');
+    const pill1 = document.getElementById('pill1');
+    const pill2 = document.getElementById('pill2');
+    const pill3 = document.getElementById('pill3');
+    const testModeToggle = document.getElementById('testModeToggle');
+    const testModeWrap = document.getElementById('testModeWrap');
+    const restartChipBtn = document.getElementById('restartChipBtn');
+    const stopReleaseBtn = document.getElementById('stopReleaseBtn');
+    const logList = document.getElementById('logList');
+
+    function loadConfig() {
+      try {
+        cfg = JSON.parse(localStorage.getItem(CONFIG_KEY) || 'null');
+      } catch (_) { cfg = null; }
+
+      if (!cfg || !cfg.pin || !cfg.scriptUrl) {
+        window.location.href = 'index.html';
+        return false;
+      }
+      document.getElementById('deviceSubtitle').textContent =
+        cfg.deviceName + ' • Pause: ' + ((cfg.cooldownMs || 2000) / 1000).toFixed(1) + 's';
+      return true;
+    }
+
+    function saveBatchLocal() {
+      localStorage.setItem(BATCH_KEY, JSON.stringify(batch));
+      document.getElementById('countLeft').textContent = String(batch.length);
+    }
+
+    function loadBatchLocal() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(BATCH_KEY) || '[]');
+        if (Array.isArray(saved)) batch = saved;
+      } catch (_) { batch = []; }
+      document.getElementById('countLeft').textContent = String(batch.length);
+    }
+
+    function addLog(msg, kind = 'ok') {
+      const div = document.createElement('div');
+      div.className = 'log-item ' + kind;
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      div.innerHTML = '<div>' + escapeHtml(msg) + '</div><div class="t">' + time + '</div>';
+      logList.prepend(div);
+      while (logList.children.length > 40) logList.removeChild(logList.lastChild);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function beep(freqs, duration = 0.09) {
+      if (!cfg || !cfg.soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        freqs.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = f < 300 ? 'sawtooth' : 'sine';
+          osc.frequency.setValueAtTime(f, now + idx * (duration + 0.04));
+          gain.gain.setValueAtTime(0.16, now + idx * (duration + 0.04));
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * (duration + 0.04) + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * (duration + 0.04));
+          osc.stop(now + idx * (duration + 0.04) + duration);
+        });
+      } catch (_) {}
+    }
+
+    function vibrate(pattern) {
+      if (!cfg || !cfg.vibrateEnabled) return;
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    }
+
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (_) {}
+    }
+
+    function releaseWakeLock() {
+      try {
+        if (wakeLock) { wakeLock.release(); wakeLock = null; }
+      } catch (_) {}
+    }
+
+    function setVisual(color, lampText, headline, subtext, stepStates = [0, 0, 0]) {
+      signalPanel.className = 'signal-panel' + (color ? ' state-' + color : '');
+      lampLabel.textContent = lampText;
+      headlineEl.textContent = headline;
+      subtextEl.textContent = subtext;
+
+      [pill1, pill2, pill3].forEach((pill, i) => {
+        pill.className = 'step-pill' + (stepStates[i] === 1 ? ' active' : stepStates[i] === 2 ? ' done' : '');
+      });
+    }
+
+    function setActions(buttons) {
+      actionStack.innerHTML = '';
+      buttons.forEach((b) => {
+        const btn = document.createElement('button');
+        btn.className = 'btn ' + (b.cls || 'btn-white');
+        btn.textContent = b.label;
+        btn.onclick = b.onClick;
+        actionStack.appendChild(btn);
+      });
+    }
+
+    function renderCurrentItem() {
+      if (!currentItem) {
+        partNumberEl.textContent = '---';
+        partUrlEl.textContent = 'No tag loaded';
+      } else {
+        partNumberEl.textContent = currentItem.serial;
+        partUrlEl.textContent = currentItem.url;
+      }
+      uidBadge.textContent = 'UID: ' + (currentChipUid || '--');
+    }
+
+    async function callApi(payload) {
+      const res = await fetch(cfg.scriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ pin: cfg.pin }, payload)),
+        redirect: 'follow'
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!data.ok) {
+        const e = new Error(data.error || 'API error');
+        e.data = data;
+        throw e;
+      }
+      return data;
+    }
+
+    function decodeRecords(message) {
+      const out = [];
+      if (!message || !message.records) return out;
+      for (const rec of message.records) {
+        if (rec.recordType === 'empty') continue;
+        let text = '';
+        try {
+          if (rec.data) {
+            const dec = new TextDecoder(rec.encoding || 'utf-8');
+            text = dec.decode(rec.data);
+          }
+        } catch (_) {}
+        out.push({ recordType: rec.recordType, value: text });
+      }
+      return out;
+    }
+
+    function normalizeUid(serial) {
+      return String(serial || '').trim().toUpperCase();
+    }
+
+    function runCooldown(ms) {
+      return new Promise((resolve) => {
+        progressTrack.classList.add('show');
+        progressFill.style.width = '0%';
+        const start = performance.now();
+        function tick(now) {
+          const pct = Math.min(100, ((now - start) / ms) * 100);
+          progressFill.style.width = pct + '%';
+          if (pct < 100) {
+            requestAnimationFrame(tick);
+          } else {
+            progressTrack.classList.remove('show');
+            resolve();
+          }
+        }
+        requestAnimationFrame(tick);
+      });
+    }
+
+    function abortPendingOp() {
+      if (opController) {
+        try { opController.abort(); } catch (_) {}
+        opController = null;
+      }
+    }
+
+    async function startPersistentScan() {
+      if (!('NDEFReader' in window)) {
+        throw new Error('Web NFC is not available. Open this page in Chrome on Android.');
+      }
+      if (scanController) {
+        try { scanController.abort(); } catch (_) {}
+      }
+      scanController = new AbortController();
+      const reader = new NDEFReader();
+
+      reader.addEventListener('reading', (event) => {
+        handleNfcReading(event);
+      });
+
+      reader.addEventListener('readingerror', () => {
+        if (state === 'STEP1_GREEN' || state === 'STEP3_GREEN') {
+          beep([220, 180], 0.14);
+          vibrate([120, 60, 120]);
+          addLog('NFC read error — hold chip steady and try again.', 'warn');
+          subtextEl.textContent = 'Read glitch — hold the NFC chip flat and steady, then try again.';
+        }
+      });
+
+      await reader.scan({ signal: scanController.signal });
+    }
+
+    async function ensureBatchLoaded() {
+      if (batch.length > 0) return true;
+      setVisual('red', 'WAIT • LOADING', 'Pulling Next Batch...', 'Reserving available PawTap URLs from Google Sheets.', [0, 0, 0]);
+      setActions([]);
+      const res = await callApi({
+        action: 'reserveBatch',
+        count: cfg.batchSize || 25,
+        device: cfg.deviceName
+      });
+      batch = res.batch || [];
+      saveBatchLocal();
+      if (batch.length === 0) {
+        state = 'IDLE';
+        setVisual('red', 'NO TAGS LEFT', 'No Pending Rows Available', 'Add more Pending rows to the Tags sheet, then start again.', [0, 0, 0]);
+        setActions([{ label: 'Refresh Batch', cls: 'btn-white', onClick: startSession }]);
+        return false;
+      }
+      addLog('Reserved ' + batch.length + ' tags starting at ' + batch[0].serial, 'ok');
+      return true;
+    }
+
+    async function startSession() {
+      try {
+        setVisual('red', 'WAIT • STARTING', 'Starting NFC & Loading Queue...', 'Accept the NFC prompt if Chrome asks.', [0, 0, 0]);
+        setActions([]);
+        await requestWakeLock();
+        await startPersistentScan();
+        loadBatchLocal();
+        const ok = await ensureBatchLoaded();
+        if (!ok) return;
+
+        restartChipBtn.disabled = false;
+        stopReleaseBtn.disabled = false;
+        beginTagStep1();
+      } catch (err) {
+        state = 'IDLE';
+        beep([200, 160], 0.15);
+        setVisual('red', 'ERROR', 'Could Not Start Session', err.message, [0, 0, 0]);
+        setActions([{ label: 'Try Again', cls: 'btn-white', onClick: startSession }]);
+        addLog('Start error: ' + err.message, 'err');
+      }
+    }
+
+    function beginTagStep1() {
+      abortPendingOp();
+      if (!batch.length) {
+        ensureBatchLoaded().then((ok) => { if (ok) beginTagStep1(); });
+        return;
+      }
+      currentItem = batch[0];
+      currentChipUid = '';
+      renderCurrentItem();
+      state = 'STEP1_GREEN';
+      setVisual(
+        'green',
+        'GREEN LIGHT • TAP 1',
+        'TAP 1: Check Blank Tag',
+        'Tap a brand-new NFC chip to confirm it is empty before writing ' + currentItem.serial + '.',
+        [1, 0, 0]
+      );
+      setActions([]);
+      beep([660], 0.08);
+      vibrate(40);
+    }
+
+    async function handleNfcReading(event) {
+      const uid = normalizeUid(event.serialNumber);
+      const records = decodeRecords(event.message);
+
+      // Ignore accidental taps during RED wait states
+      if (state === 'COOLDOWN' || state === 'SYNCING' || state === 'LOCKING' || state === 'STEP2_GREEN') {
+        if (state === 'COOLDOWN' || state === 'SYNCING') {
+          beep([240, 200], 0.08);
+          vibrate([80, 40, 80]);
+          subtextEl.textContent = 'WAIT! Lift the tag off the phone until the screen turns GREEN.';
+        }
+        return;
+      }
+
+      // STEP 1: CHECK EMPTY
+      if (state === 'STEP1_GREEN') {
+        if (records.length > 0) {
+          state = 'ERROR';
+          sessionErr++;
+          document.getElementById('countErr').textContent = String(sessionErr);
+          const foundText = records.map((r) => r.value || r.recordType).join(' | ');
+          beep([220, 170, 140], 0.14);
+          vibrate([180, 80, 180]);
+          setVisual(
+            'red',
+            'STOP • NOT EMPTY',
+            'Tag Already Has Data!',
+            'Found: ' + foundText + ' — Set this chip aside. Do NOT overwrite.',
+            [1, 0, 0]
+          );
+          setActions([{ label: 'Ready for a Different Blank Tag', cls: 'btn-white', onClick: beginTagStep1 }]);
+          addLog('Rejected non-empty chip (' + (uid || 'no UID') + '): ' + foundText, 'err');
+
+          // Log exception quietly in background
+          callApi({
+            action: 'logException',
+            device: cfg.deviceName,
+            app: 'Blank Tag Writer',
+            issueType: 'Non-Empty Tag Presented',
+            scannedUrl: foundText,
+            matchedSerial: currentItem ? currentItem.serial : '',
+            uid: uid
+          }).catch(() => {});
+          return;
+        }
+
+        // Confirmed empty!
+        currentChipUid = uid;
+        renderCurrentItem();
+        state = 'COOLDOWN';
+        beep([784], 0.08);
+        vibrate(50);
+        setVisual(
+          'red',
+          'RED LIGHT • WAIT',
+          'Empty Confirmed! Lift Tag',
+          'Lift the chip off your phone and wait for GREEN to write ' + currentItem.serial + '...',
+          [2, 0, 0]
+        );
+        setActions([]);
+
+        await runCooldown(cfg.cooldownMs || 2000);
+        if (state !== 'COOLDOWN') return;
+        beginStep2Write();
+        return;
+      }
+
+      // STEP 3: VERIFY URL + LOCK READ-ONLY
+      if (state === 'STEP3_GREEN') {
+        // Verify same physical chip if UID is available
+        if (currentChipUid && uid && currentChipUid !== uid) {
+          state = 'ERROR';
+          sessionErr++;
+          document.getElementById('countErr').textContent = String(sessionErr);
+          beep([200, 150], 0.15);
+          vibrate([200, 80, 200]);
+          setVisual(
+            'red',
+            'STOP • WRONG CHIP',
+            'Different NFC Chip Detected!',
+            'Expected UID ' + currentChipUid + ' but tapped ' + uid + '. Tag was NOT locked.',
+            [2, 2, 1]
+          );
+          setActions([
+            { label: 'Retry Tap 3 with Correct Chip', cls: 'btn-white', onClick: beginStep3Verify }
+          ]);
+          addLog('Wrong chip tapped on Step 3 for ' + currentItem.serial, 'err');
+          return;
+        }
+
+        const urlRec = records.find((r) => r.recordType === 'url' || r.recordType === 'absolute-url');
+        const readUrl = urlRec ? urlRec.value.trim() : '';
+
+        if (readUrl !== currentItem.url) {
+          state = 'ERROR';
+          sessionErr++;
+          document.getElementById('countErr').textContent = String(sessionErr);
+          beep([200, 150, 120], 0.15);
+          vibrate([220, 80, 220]);
+          setVisual(
+            'red',
+            'STOP • MISMATCH',
+            'Verification Failed!',
+            'Expected: ' + currentItem.url + ' — Read: ' + (readUrl || '(empty)') + '. Tag was NOT locked.',
+            [2, 2, 1]
+          );
+          setActions([
+            { label: 'Retry Step 3 (Re-Read)', cls: 'btn-white', onClick: beginStep3Verify },
+            { label: 'Retry Step 2 (Re-Write URL)', cls: 'btn-dark', onClick: beginStep2Write }
+          ]);
+          addLog('Verify mismatch on ' + currentItem.serial + ' (read: ' + (readUrl || 'empty') + ')', 'err');
+          return;
+        }
+
+        // Exact URL match! Lock now (unless Test Mode is enabled)
+        if (!currentChipUid && uid) {
+          currentChipUid = uid;
+          renderCurrentItem();
+        }
+
+        if (testModeToggle.checked) {
+          addLog('TEST MODE: Verified ' + currentItem.serial + ' (skipped lock)', 'warn');
+          await syncTagToSheet('Test Mode', false, 'Test Mode (Unlocked)');
+        } else {
+          await runMakeReadOnly();
+        }
+      }
+    }
+
+    async function beginStep2Write() {
+      abortPendingOp();
+      state = 'STEP2_GREEN';
+      setVisual(
+        'green',
+        'GREEN LIGHT • TAP 2',
+        'TAP 2: Write URL Now',
+        'Hold the same chip steady against the phone to write ' + currentItem.serial + '.',
+        [2, 1, 0]
+      );
+      setActions([]);
+      beep([660, 880], 0.07);
+      vibrate(45);
+
+      opController = new AbortController();
+      const writer = new NDEFReader();
+
+      try {
+        await writer.write(
+          { records: [{ recordType: 'url', data: currentItem.url }] },
+          { overwrite: false, signal: opController.signal }
+        );
+
+        if (state !== 'STEP2_GREEN') return;
+        state = 'COOLDOWN';
+        beep([880], 0.08);
+        vibrate(60);
+        setVisual(
+          'red',
+          'RED LIGHT • WAIT',
+          'URL Written! Lift Tag',
+          'Pull the chip completely away from the phone and wait for GREEN to verify & lock...',
+          [2, 2, 0]
+        );
+        setActions([]);
+
+        await runCooldown(cfg.cooldownMs || 2000);
+        if (state !== 'COOLDOWN') return;
+        beginStep3Verify();
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        state = 'ERROR';
+        sessionErr++;
+        document.getElementById('countErr').textContent = String(sessionErr);
+        beep([220, 160], 0.15);
+        vibrate([180, 80, 180]);
+
+        const needsTap = err.name === 'NotAllowedError';
+        setVisual(
+          'red',
+          'STOP • WRITE FAILED',
+          needsTap ? 'Tap Button to Arm Write' : 'Write Interrupted',
+          err.message + ' — Keep the chip flat and steady when retrying.',
+          [2, 1, 0]
+        );
+        setActions([
+          { label: 'Retry Step 2 (Write URL)', cls: 'btn-white', onClick: beginStep2Write },
+          { label: 'Restart Step 1 (New Blank Chip)', cls: 'btn-dark', onClick: beginTagStep1 }
+        ]);
+        addLog('Write error on ' + currentItem.serial + ': ' + err.message, 'err');
+      }
+    }
+
+    function beginStep3Verify() {
+      abortPendingOp();
+      state = 'STEP3_GREEN';
+      const lockNote = testModeToggle.checked
+        ? 'Tap the same chip to verify the URL (Test Mode: lock skipped).'
+        : 'Tap and HOLD the same chip steady — it will verify the URL and lock Read-Only.';
+      setVisual(
+        'green',
+        'GREEN LIGHT • TAP 3',
+        'TAP 3: Verify & Lock',
+        lockNote,
+        [2, 2, 1]
+      );
+      setActions([]);
+      beep([660, 880, 1046], 0.06);
+      vibrate([35, 35, 35]);
+    }
+
+    async function runMakeReadOnly() {
+      abortPendingOp();
+      state = 'LOCKING';
+      setVisual(
+        'amber',
+        'HOLD STEADY • LOCKING',
+        'URL Verified! Locking...',
+        'KEEP CHIP ON PHONE — setting permanent Read-Only lock...',
+        [2, 2, 1]
+      );
+      setActions([]);
+      beep([988], 0.07);
+
+      opController = new AbortController();
+      const locker = new NDEFReader();
+
+      const reminderTimer = setTimeout(() => {
+        if (state === 'LOCKING') {
+          subtextEl.textContent = 'Still waiting for chip — touch the chip back to the antenna to finish locking.';
+        }
+      }, 2400);
+
+      try {
+        await locker.makeReadOnly({ signal: opController.signal });
+        clearTimeout(reminderTimer);
+        if (state !== 'LOCKING') return;
+        await syncTagToSheet('Locked', true, 'New Tag (3-Tap Verified)');
+      } catch (err) {
+        clearTimeout(reminderTimer);
+        if (err.name === 'AbortError') return;
+        state = 'ERROR';
+        sessionErr++;
+        document.getElementById('countErr').textContent = String(sessionErr);
+        beep([200, 150, 120], 0.15);
+        vibrate([220, 80, 220]);
+        setVisual(
+          'red',
+          'STOP • LOCK FAILED',
+          'URL Saved, Lock Did Not Finish',
+          err.message + ' — Retry locking this chip before moving on.',
+          [2, 2, 1]
+        );
+        setActions([
+          { label: 'Retry Permanent Lock Now', cls: 'btn-amber', onClick: runMakeReadOnly },
+          {
+            label: 'Log as Written (Unlocked) & Continue',
+            cls: 'btn-dark',
+            onClick: () => syncTagToSheet('Written - Unlocked', false, 'Lock failed on bench')
+          }
+        ]);
+        addLog('Lock failed on ' + currentItem.serial + ': ' + err.message, 'err');
+      }
+    }
+
+    async function syncTagToSheet(lockStatus, flipComplete, notes) {
+      state = 'SYNCING';
+      setVisual(
+        'red',
+        'RED LIGHT • SAVING',
+        lockStatus === 'Locked' ? 'Locked! Updating Sheet...' : 'Saving to Google Sheet...',
+        'Lift tag & set aside in Done bin. Getting next part number ready...',
+        [2, 2, 2]
+      );
+      setActions([]);
+      beep([880, 1175], 0.08);
+      vibrate([50, 40, 80]);
+
+      try {
+        await callApi({
+          action: 'completeNewTag',
+          token: currentItem.token,
+          uid: currentChipUid,
+          lockStatus: lockStatus,
+          flipComplete: flipComplete,
+          device: cfg.deviceName,
+          notes: notes
+        });
+
+        sessionDone++;
+        document.getElementById('countDone').textContent = String(sessionDone);
+        addLog(currentItem.serial + ' → ' + lockStatus + ' (' + (currentChipUid || 'no UID') + ')', lockStatus === 'Locked' ? 'ok' : 'warn');
+
+        // Remove completed tag from queue
+        batch.shift();
+        saveBatchLocal();
+
+        // Short pause before next GREEN light so user finishes placing tag down
+        await runCooldown(Math.min(1200, cfg.cooldownMs || 1500));
+        const hasMore = await ensureBatchLoaded();
+        if (hasMore) {
+          beginTagStep1();
+        }
+      } catch (err) {
+        state = 'ERROR';
+        sessionErr++;
+        document.getElementById('countErr').textContent = String(sessionErr);
+        beep([200, 140], 0.16);
+        vibrate([200, 80, 200]);
+
+        const isDupUid = err.data && err.data.duplicateUid;
+        setVisual(
+          'red',
+          'STOP • SHEET ERROR',
+          isDupUid ? 'Duplicate Chip UID in Sheet' : 'Could Not Update Google Sheet',
+          err.message,
+          [2, 2, 2]
+        );
+        setActions([
+          {
+            label: 'Retry Google Sheet Sync',
+            cls: 'btn-white',
+            onClick: () => syncTagToSheet(lockStatus, flipComplete, notes)
+          }
+        ]);
+        addLog('Sync error on ' + currentItem.serial + ': ' + err.message, 'err');
+      }
+    }
+
+    async function stopAndRelease() {
+      abortPendingOp();
+      if (scanController) {
+        try { scanController.abort(); } catch (_) {}
+        scanController = null;
+      }
+      releaseWakeLock();
+      state = 'IDLE';
+
+      const tokensToRelease = batch.map((b) => b.token);
+      setVisual('red', 'WAIT • RELEASING', 'Releasing Unused Rows...', 'Returning ' + tokensToRelease.length + ' untouched row(s) to Pending...', [0, 0, 0]);
+      setActions([]);
+
+      try {
+        if (tokensToRelease.length > 0) {
+          const res = await callApi({ action: 'releaseBatch', tokens: tokensToRelease });
+          addLog('Released ' + res.released + ' unused row(s) back to Pending.', 'warn');
+        }
+        batch = [];
+        currentItem = null;
+        currentChipUid = '';
+        saveBatchLocal();
+        renderCurrentItem();
+        restartChipBtn.disabled = true;
+        stopReleaseBtn.disabled = true;
+
+        setVisual('', 'SESSION ENDED', 'Session Stopped Safely', 'All unused rows were returned to Pending in Google Sheets.', [0, 0, 0]);
+        setActions([{ label: 'Start New Session', cls: 'btn-green', onClick: startSession }]);
+      } catch (err) {
+        setVisual('red', 'RELEASE FAILED', 'Could Not Release Rows', err.message, [0, 0, 0]);
+        setActions([
+          { label: 'Retry Release', cls: 'btn-white', onClick: stopAndRelease },
+          { label: 'Resume Session', cls: 'btn-green', onClick: startSession }
+        ]);
+      }
+    }
+
+    testModeToggle.addEventListener('change', () => {
+      testModeWrap.classList.toggle('active', testModeToggle.checked);
+      addLog(testModeToggle.checked ? 'Test Mode ENABLED (will NOT lock tags or flip Complete).' : 'LIVE MODE ENABLED (tags WILL be permanently locked).', 'warn');
+    });
+
+    restartChipBtn.addEventListener('click', () => {
+      if (!currentItem) return;
+      addLog('Restarted Step 1 for ' + currentItem.serial + ' (same URL, new blank chip).', 'warn');
+      beginTagStep1();
+    });
+
+    stopReleaseBtn.addEventListener('click', stopAndRelease);
+    document.getElementById('startBtn').addEventListener('click', startSession);
+
+    if (loadConfig()) {
+      loadBatchLocal();
+      if (batch.length > 0) {
+        addLog('Found ' + batch.length + ' previously reserved tag(s) ready to resume.', 'warn');
+      }
+    }
+  </script>
+</body>
+</html>
