@@ -636,11 +636,19 @@
       return data;
     }
 
-    function decodeRecords(message) {
-      const out = [];
-      if (!message || !message.records) return out;
+    function inspectMessage(message) {
+      const realRecords = [];
+      let emptyRecordCount = 0;
+
+      if (!message || !message.records) {
+        return { realRecords, emptyRecordCount };
+      }
+
       for (const rec of message.records) {
-        if (rec.recordType === 'empty') continue;
+        if (rec.recordType === 'empty') {
+          emptyRecordCount++;
+          continue;
+        }
         let text = '';
         try {
           if (rec.data) {
@@ -648,9 +656,9 @@
             text = dec.decode(rec.data);
           }
         } catch (_) {}
-        out.push({ recordType: rec.recordType, value: text });
+        realRecords.push({ recordType: rec.recordType, value: text });
       }
-      return out;
+      return { realRecords, emptyRecordCount };
     }
 
     function normalizeUid(serial) {
@@ -766,7 +774,7 @@
         'green',
         'GREEN LIGHT • TAP 1',
         'TAP 1: Check Blank Tag',
-        'Tap a brand-new NFC chip to confirm it is empty before writing ' + currentItem.serial + '.',
+        'Tap a blank or erased NFC chip to confirm it has no URL before writing ' + currentItem.serial + '.',
         [1, 0, 0]
       );
       setActions([]);
@@ -776,7 +784,7 @@
 
     async function handleNfcReading(event) {
       const uid = normalizeUid(event.serialNumber);
-      const records = decodeRecords(event.message);
+      const { realRecords, emptyRecordCount } = inspectMessage(event.message);
 
       // Ignore accidental taps during RED wait states
       if (state === 'COOLDOWN' || state === 'SYNCING' || state === 'LOCKING' || state === 'STEP2_GREEN') {
@@ -788,13 +796,13 @@
         return;
       }
 
-      // STEP 1: CHECK EMPTY
+      // STEP 1: CHECK EMPTY (accepts factory-blank OR previously erased chips with empty NDEF record)
       if (state === 'STEP1_GREEN') {
-        if (records.length > 0) {
+        if (realRecords.length > 0) {
           state = 'ERROR';
           sessionErr++;
           document.getElementById('countErr').textContent = String(sessionErr);
-          const foundText = records.map((r) => r.value || r.recordType).join(' | ');
+          const foundText = realRecords.map((r) => r.value || r.recordType).join(' | ');
           beep([220, 170, 140], 0.14);
           vibrate([180, 80, 180]);
           setVisual(
@@ -807,7 +815,6 @@
           setActions([{ label: 'Ready for a Different Blank Tag', cls: 'btn-white', onClick: beginTagStep1 }]);
           addLog('Rejected non-empty chip (' + (uid || 'no UID') + '): ' + foundText, 'err');
 
-          // Log exception quietly in background
           callApi({
             action: 'logException',
             device: cfg.deviceName,
@@ -820,16 +827,21 @@
           return;
         }
 
-        // Confirmed empty!
+        // Confirmed empty (either factory-blank or previously erased)!
         currentChipUid = uid;
         renderCurrentItem();
         state = 'COOLDOWN';
         beep([784], 0.08);
         vibrate(50);
+
+        if (emptyRecordCount > 0) {
+          addLog('Previously erased chip accepted (' + (uid || 'no UID') + ').', 'warn');
+        }
+
         setVisual(
           'red',
           'RED LIGHT • WAIT',
-          'Empty Confirmed! Lift Tag',
+          emptyRecordCount > 0 ? 'Erased Tag Confirmed! Lift Tag' : 'Empty Confirmed! Lift Tag',
           'Lift the chip off your phone and wait for GREEN to write ' + currentItem.serial + '...',
           [2, 0, 0]
         );
@@ -843,7 +855,6 @@
 
       // STEP 3: VERIFY URL + LOCK READ-ONLY
       if (state === 'STEP3_GREEN') {
-        // Verify same physical chip if UID is available
         if (currentChipUid && uid && currentChipUid !== uid) {
           state = 'ERROR';
           sessionErr++;
@@ -864,7 +875,7 @@
           return;
         }
 
-        const urlRec = records.find((r) => r.recordType === 'url' || r.recordType === 'absolute-url');
+        const urlRec = realRecords.find((r) => r.recordType === 'url' || r.recordType === 'absolute-url');
         const readUrl = urlRec ? urlRec.value.trim() : '';
 
         if (readUrl !== currentItem.url) {
@@ -888,7 +899,6 @@
           return;
         }
 
-        // Exact URL match! Lock now (unless Test Mode is enabled)
         if (!currentChipUid && uid) {
           currentChipUid = uid;
           renderCurrentItem();
@@ -921,9 +931,11 @@
       const writer = new NDEFReader();
 
       try {
+        // overwrite: true allows writing over an "empty" NDEF record left by NFC erase apps;
+        // Step 1 already verified the tag contains no real URL or text data.
         await writer.write(
           { records: [{ recordType: 'url', data: currentItem.url }] },
-          { overwrite: false, signal: opController.signal }
+          { overwrite: true, signal: opController.signal }
         );
 
         if (state !== 'STEP2_GREEN') return;
@@ -950,19 +962,26 @@
         beep([220, 160], 0.15);
         vibrate([180, 80, 180]);
 
-        const needsTap = err.name === 'NotAllowedError';
-        setVisual(
-          'red',
-          'STOP • WRITE FAILED',
-          needsTap ? 'Tap Button to Arm Write' : 'Write Interrupted',
-          err.message + ' — Keep the chip flat and steady when retrying.',
-          [2, 1, 0]
-        );
+        let headline = 'Write Interrupted';
+        let detail = (err.name ? err.name + ': ' : '') + err.message;
+
+        if (err.name === 'NotAllowedError') {
+          headline = 'Tap Button to Arm Write';
+          detail = 'Chrome blocked the automatic write (' + err.message + '). Tap Retry Step 2 below, then tap the chip.';
+        } else if (err.name === 'NotSupportedError') {
+          headline = 'Tag Not Writable';
+          detail = 'This chip appears permanently locked (Read-Only) or unsupported for NDEF writing.';
+        } else if (err.name === 'NetworkError') {
+          headline = 'Chip Moved Too Soon';
+          detail = 'Connection dropped mid-write. Hold the chip flat and steady until the screen turns RED.';
+        }
+
+        setVisual('red', 'STOP • WRITE FAILED', headline, detail, [2, 1, 0]);
         setActions([
           { label: 'Retry Step 2 (Write URL)', cls: 'btn-white', onClick: beginStep2Write },
           { label: 'Restart Step 1 (New Blank Chip)', cls: 'btn-dark', onClick: beginTagStep1 }
         ]);
-        addLog('Write error on ' + currentItem.serial + ': ' + err.message, 'err');
+        addLog('Write error on ' + currentItem.serial + ' (' + err.name + '): ' + err.message, 'err');
       }
     }
 
@@ -1023,7 +1042,7 @@
           'red',
           'STOP • LOCK FAILED',
           'URL Saved, Lock Did Not Finish',
-          err.message + ' — Retry locking this chip before moving on.',
+          (err.name ? err.name + ': ' : '') + err.message + ' — Retry locking this chip before moving on.',
           [2, 2, 1]
         );
         setActions([
@@ -1034,7 +1053,7 @@
             onClick: () => syncTagToSheet('Written - Unlocked', false, 'Lock failed on bench')
           }
         ]);
-        addLog('Lock failed on ' + currentItem.serial + ': ' + err.message, 'err');
+        addLog('Lock failed on ' + currentItem.serial + ' (' + err.name + '): ' + err.message, 'err');
       }
     }
 
@@ -1066,11 +1085,9 @@
         document.getElementById('countDone').textContent = String(sessionDone);
         addLog(currentItem.serial + ' → ' + lockStatus + ' (' + (currentChipUid || 'no UID') + ')', lockStatus === 'Locked' ? 'ok' : 'warn');
 
-        // Remove completed tag from queue
         batch.shift();
         saveBatchLocal();
 
-        // Short pause before next GREEN light so user finishes placing tag down
         await runCooldown(Math.min(1200, cfg.cooldownMs || 1500));
         const hasMore = await ensureBatchLoaded();
         if (hasMore) {
